@@ -1,0 +1,76 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+import { MongoClient } from 'mongodb';
+
+// Database terpisah supaya test tidak menyentuh data asli di Compass.
+process.env.DB_NAME = 'tugas3_test';
+process.env.JWT_SECRET = 'test-secret';
+const tmp = await new MongoClient(process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017').connect();
+await tmp.db('tugas3_test').dropDatabase();
+await tmp.close();
+const { app } = await import('../app.js');
+const { client } = await import('../db.js');
+const server = app.listen(0);
+const base = `http://localhost:${server.address().port}/api`;
+const call = async (method, path, body, token) => {
+  const r = await fetch(base + path, {
+    method,
+    headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) },
+    body: body && JSON.stringify(body),
+  });
+  return { status: r.status, body: await r.json() };
+};
+const pel = { nama: 'Tes Pelanggan', email: 't@mail.com', nomorTelepon: '0812-3456-7890', alamat: 'Jl. Tes No. 1' };
+
+test('alur lengkap: register, login, CRUD, hapus khusus admin', async () => {
+  assert.equal((await call('GET', '/polis')).body.data.length, 2);
+  assert.equal((await call('POST', '/auth/register', { nama: 'ab', email: 'x', password: '1' })).status, 400);
+  assert.equal((await call('POST', '/auth/register', { nama: 'User Biasa', email: 'u@mail.com', password: 'rahasia' })).status, 201);
+  assert.equal((await call('POST', '/auth/register', { nama: 'User Biasa', email: 'u@mail.com', password: 'rahasia' })).status, 409);
+  assert.equal((await call('POST', '/auth/login', { email: 'u@mail.com', password: 'salah' })).status, 401);
+  const user = (await call('POST', '/auth/login', { email: 'u@mail.com', password: 'rahasia' })).body.token;
+
+  assert.equal((await call('GET', '/pelanggan')).body.data.length, 2);
+  assert.equal((await call('POST', '/pelanggan', pel)).status, 401);
+  assert.deepEqual(Object.keys((await call('POST', '/pelanggan', { nama: 'x', nomorTelepon: '12' }, user)).body.errors), ['nama', 'email', 'nomorTelepon', 'alamat']);
+  const c = await call('POST', '/pelanggan', pel, user);
+  assert.equal(c.status, 201);
+  assert.equal(c.body.data.nomorTelepon, '081234567890');
+  assert.equal((await call('POST', '/pelanggan', pel, user)).status, 409);
+  const polis = { nomorPolis: 'POL-TES-0001', customer: c.body.data.id, jenis: 'kesehatan', premiBulanan: 150000, tanggalMulai: '2026-05-01' };
+
+  assert.equal((await call('POST', '/polis', polis)).status, 401);
+  const bad = await call('POST', '/polis', { ...polis, jenis: 'gadget', tanggalMulai: '2026-02-30', customer: 'x' }, user);
+  assert.deepEqual(Object.keys(bad.body.errors), ['jenis', 'tanggalMulai', 'customer']);
+  assert.equal((await call('POST', '/polis', { ...polis, customer: '000000000000000000000000' }, user)).body.errors.customer, 'Pelanggan tidak ditemukan');
+  assert.ok((await call('POST', '/polis', { ...polis, premiBulanan: '350.000' }, user)).body.errors.premiBulanan);
+  const created = await call('POST', '/polis', polis, user);
+  assert.equal(created.status, 201);
+  assert.equal(created.body.data.customer.nama, 'Tes Pelanggan');
+  assert.equal((await call('POST', '/polis', { ...polis, nomorPolis: 'pol-tes-0001' }, user)).status, 409);
+  const id = created.body.data.id;
+  const upd = await call('PUT', `/polis/${id}`, { ...polis, premiBulanan: '200000' }, user);
+  assert.equal(upd.body.data.premiBulanan, 200000);
+
+  assert.equal((await call('DELETE', `/polis/${id}`, null, user)).status, 403);
+  const admin = (await call('POST', '/auth/login', { email: 'admin@mail.com', password: 'admin123' })).body.token;
+  assert.equal((await call('DELETE', `/polis/${id}`, null, admin)).status, 200);
+  assert.equal((await call('GET', `/polis/${id}`)).status, 404);
+  assert.equal((await call('GET', '/polis/bukan-objectid')).status, 404);
+  assert.equal((await call('GET', '/polis?q=andi')).body.data.length, 1);
+  assert.equal((await call('GET', '/polis?q=.*')).body.data.length, 0);
+  server.close();
+});
+
+test('header keamanan & CORS origin spesifik', async () => {
+  const s = app.listen(0)
+  const url = `http://localhost:${s.address().port}/api/polis`
+  const r = await fetch(url, { headers: { Origin: 'http://localhost:5173' } })
+  assert.equal(r.headers.get('x-content-type-options'), 'nosniff')
+  assert.equal(r.headers.get('access-control-allow-origin'), 'http://localhost:5173')
+  assert.equal((await fetch(url, { headers: { Origin: 'https://jahat.example' } })).headers.get('access-control-allow-origin'), null)
+  assert.equal((await fetch(url, { headers: { 'Sec-Fetch-Site': 'cross-site' } })).status, 403)
+  s.close()
+  await client.close()
+})
