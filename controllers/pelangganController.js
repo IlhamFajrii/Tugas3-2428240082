@@ -1,4 +1,5 @@
-import { pelanggan } from '../db.js';
+import { pelanggan, polis, toId } from '../db.js';
+import { errorHttp } from '../middlewares/errorHandler.js';
 import { EMAIL_RE, str, telp } from '../utils/validate.js';
 
 // Dokumen Mongo -> bentuk API: _id jadi id (string).
@@ -17,16 +18,44 @@ export async function getAll(req, res) {
   res.json({ data: (await pelanggan.find().sort({ nama: 1 }).toArray()).map(toPelanggan) });
 }
 
+const toDoc = (b) => ({ nama: str(b.nama), email: str(b.email).toLowerCase(), nomorTelepon: telp(b.nomorTelepon), alamat: str(b.alamat) });
+const DUPLIKAT = { message: 'Email pelanggan sudah terdaftar', errors: { email: 'Email pelanggan sudah terdaftar' } };
+
 export async function create(req, res) {
   const errors = validatePelanggan(req.body);
   if (Object.keys(errors).length) return res.status(400).json({ message: 'Validasi gagal', errors });
-  const b = req.body;
-  const doc = { nama: str(b.nama), email: str(b.email).toLowerCase(), nomorTelepon: telp(b.nomorTelepon), alamat: str(b.alamat) };
+  const doc = toDoc(req.body);
   try {
     const { insertedId } = await pelanggan.insertOne(doc);
     res.status(201).json({ message: 'Pelanggan tersimpan', data: toPelanggan({ _id: insertedId, ...doc }) });
   } catch (e) {
-    if (e.code === 11000) return res.status(409).json({ message: 'Email pelanggan sudah terdaftar', errors: { email: 'Email pelanggan sudah terdaftar' } });
+    if (e.code === 11000) return res.status(409).json(DUPLIKAT);
     throw e;
   }
+}
+
+export async function update(req, res) {
+  const _id = toId(req.params.id);
+  if (!_id) throw errorHttp(404, 'Data pelanggan tidak ditemukan');
+  const errors = validatePelanggan(req.body);
+  if (Object.keys(errors).length) return res.status(400).json({ message: 'Validasi gagal', errors });
+  const doc = toDoc(req.body);
+  try {
+    const r = await pelanggan.updateOne({ _id }, { $set: doc });
+    if (!r.matchedCount) throw errorHttp(404, 'Data pelanggan tidak ditemukan');
+  } catch (e) {
+    if (e.code === 11000) return res.status(409).json(DUPLIKAT);
+    throw e;
+  }
+  res.json({ message: 'Pelanggan diperbarui', data: toPelanggan({ _id, ...doc }) });
+}
+
+// Pelanggan yang masih dipakai polis tidak boleh dihapus, supaya polis tidak kehilangan pemiliknya.
+export async function remove(req, res) {
+  const _id = toId(req.params.id);
+  if (_id && await polis.countDocuments({ customer: _id }, { limit: 1 }))
+    return res.status(409).json({ message: 'Pelanggan masih dipakai polis. Hapus atau pindahkan polisnya dulu.' });
+  const r = _id && await pelanggan.deleteOne({ _id });
+  if (!r?.deletedCount) throw errorHttp(404, 'Data pelanggan tidak ditemukan');
+  res.json({ message: 'Pelanggan dihapus' });
 }

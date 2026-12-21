@@ -55,7 +55,19 @@ test('alur lengkap: register, login, CRUD, hapus khusus admin', async () => {
 
   assert.equal((await call('DELETE', `/polis/${id}`, null, user)).status, 403);
   const admin = (await call('POST', '/auth/login', { email: 'admin@mail.com', password: 'admin123' })).body.token;
+
+  const pid = c.body.data.id;
+  const ubah = await call('PUT', `/pelanggan/${pid}`, { ...pel, nama: 'Tes Diubah' }, user);
+  assert.deepEqual([ubah.status, ubah.body.data.nama], [200, 'Tes Diubah']);
+  assert.equal((await call('PUT', `/pelanggan/${pid}`, { ...pel, email: 'andi@example.com' }, user)).status, 409);
+  assert.equal((await call('PUT', `/pelanggan/${pid}`, { ...pel, nama: 'x' }, user)).status, 400);
+  assert.equal((await call('PUT', '/pelanggan/000000000000000000000000', pel, user)).status, 404);
+  assert.equal((await call('DELETE', `/pelanggan/${pid}`, null, user)).status, 403);
+  assert.equal((await call('DELETE', `/pelanggan/${pid}`, null, admin)).status, 409); // masih dipakai polis
+
   assert.equal((await call('DELETE', `/polis/${id}`, null, admin)).status, 200);
+  assert.equal((await call('DELETE', `/pelanggan/${pid}`, null, admin)).status, 200);
+  assert.equal((await call('DELETE', `/pelanggan/${pid}`, null, admin)).status, 404);
   assert.equal((await call('GET', `/polis/${id}`)).status, 404);
   assert.equal((await call('GET', '/polis/bukan-objectid')).status, 404);
   assert.equal((await call('GET', '/polis?q=andi')).body.data.length, 1);

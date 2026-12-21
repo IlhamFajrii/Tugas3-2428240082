@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Tugas 3 - API Polis Asuransi",
-    "description": "Backend frontend Direktori Polis, versi production (https://tugas3-api.vercel.app/api). Untuk lokal, ganti variable baseUrl ke http://localhost:3000/api.\n\nJalankan lewat Collection Runner dari atas ke bawah: token dan id tersimpan otomatis di collection variables. Data uji (user, pelanggan, polis) memakai nilai unik berbasis waktu; polis dihapus lagi di akhir, user dan pelanggan tetap tersimpan karena tidak ada endpoint hapusnya.\n\nAkun admin diambil dari variable adminEmail/adminPassword; sesuaikan bila ADMIN_PASSWORD di Vercel berbeda.",
+    "description": "Backend frontend Direktori Polis, versi production (https://tugas3-api.vercel.app/api). Untuk lokal, ganti variable baseUrl ke http://localhost:3000/api.\n\nJalankan lewat Collection Runner dari atas ke bawah: token dan id tersimpan otomatis di collection variables. Data uji (user, pelanggan, polis) memakai nilai unik berbasis waktu; polis dan pelanggan uji dihapus lagi di akhir; user uji tetap tersimpan karena tidak ada endpoint hapus user.\n\nAkun admin diambil dari variable adminEmail/adminPassword; sesuaikan bila ADMIN_PASSWORD di Vercel berbeda.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -434,6 +434,48 @@
               }
             }
           }
+        },
+        {
+          "name": "Update",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('nama berubah', () => pm.expect(pm.response.json().data.nama).to.eql('Pelanggan Uji Diubah'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{baseUrl}}/pelanggan/{{pelangganId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pelanggan",
+                "{{pelangganId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"Pelanggan Uji Diubah\",\n  \"email\": \"{{$timestamp}}@pelanggan.test\",\n  \"nomorTelepon\": \"081234567890\",\n  \"alamat\": \"Jl. Uji No. 2, Palembang\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
         }
       ]
     },
@@ -606,6 +648,42 @@
                   "language": "json"
                 }
               }
+            }
+          }
+        },
+        {
+          "name": "Hapus pelanggan yang dipakai polis → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('409 Conflict', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/pelanggan/{{pelangganId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pelanggan",
+                "{{pelangganId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
             }
           }
         },
@@ -849,6 +927,73 @@
             },
             "auth": {
               "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bersih-bersih",
+      "item": [
+        {
+          "name": "Delete pelanggan (user → 403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('403 bukan admin', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/pelanggan/{{pelangganId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pelanggan",
+                "{{pelangganId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete pelanggan (admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/pelanggan/{{pelangganId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pelanggan",
+                "{{pelangganId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
             }
           }
         }
