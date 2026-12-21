@@ -1,0 +1,5 @@
+.env
+node_modules
+test
+*.postman_collection.json
+.env.local
