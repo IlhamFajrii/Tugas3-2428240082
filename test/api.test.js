@@ -31,7 +31,8 @@ test('alur lengkap: register, login, CRUD, hapus khusus admin', async () => {
   assert.equal((await call('POST', '/auth/login', { email: 'u@mail.com', password: 'salah' })).status, 401);
   const user = (await call('POST', '/auth/login', { email: 'u@mail.com', password: 'rahasia' })).body.token;
 
-  assert.equal((await call('GET', '/pelanggan')).body.data.length, 2);
+  const awal = (await call('GET', '/pelanggan')).body.data;
+  assert.deepEqual(awal.map((p) => p.jumlahPolis), [1, 1]); // seed: masing-masing satu polis
   assert.equal((await call('POST', '/pelanggan', pel)).status, 401);
   assert.deepEqual(Object.keys((await call('POST', '/pelanggan', { nama: 'x', nomorTelepon: '12' }, user)).body.errors), ['nama', 'email', 'nomorTelepon', 'alamat']);
   const c = await call('POST', '/pelanggan', pel, user);
@@ -63,6 +64,13 @@ test('alur lengkap: register, login, CRUD, hapus khusus admin', async () => {
   assert.equal((await call('PUT', `/pelanggan/${pid}`, { ...pel, nama: 'x' }, user)).status, 400);
   assert.equal((await call('PUT', '/pelanggan/000000000000000000000000', pel, user)).status, 404);
   assert.equal((await call('DELETE', `/pelanggan/${pid}`, null, user)).status, 403);
+  // Daftar sambil mengaku admin tetap jadi user biasa, jadi tidak bisa menghapus.
+  await call('POST', '/auth/register', { nama: 'Penyusup', email: 'p@mail.com', password: 'rahasia', role: 'admin' });
+  const palsu = (await call('POST', '/auth/login', { email: 'p@mail.com', password: 'rahasia' })).body;
+  assert.equal(palsu.user.role, 'user');
+  assert.equal((await call('DELETE', `/pelanggan/${pid}`, null, palsu.token)).status, 403);
+  assert.equal((await call('DELETE', `/pelanggan/${pid}`, null, 'token.palsu.sekali')).status, 401);
+  assert.equal((await call('GET', '/pelanggan')).body.data.find((p) => p.id === pid).jumlahPolis, 1);
   assert.equal((await call('DELETE', `/pelanggan/${pid}`, null, admin)).status, 409); // masih dipakai polis
 
   assert.equal((await call('DELETE', `/polis/${id}`, null, admin)).status, 200);

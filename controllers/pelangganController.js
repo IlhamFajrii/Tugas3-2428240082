@@ -14,8 +14,15 @@ function validatePelanggan(b) {
   return errors;
 }
 
+// jumlahPolis dipakai frontend untuk menandai pelanggan yang belum boleh dihapus.
 export async function getAll(req, res) {
-  res.json({ data: (await pelanggan.find().sort({ nama: 1 }).toArray()).map(toPelanggan) });
+  const rows = await pelanggan.aggregate([
+    { $lookup: { from: polis.collectionName, localField: '_id', foreignField: 'customer', as: 'polis' } },
+    { $set: { jumlahPolis: { $size: '$polis' } } },
+    { $unset: 'polis' },
+    { $sort: { nama: 1 } },
+  ]).toArray();
+  res.json({ data: rows.map(toPelanggan) });
 }
 
 const toDoc = (b) => ({ nama: str(b.nama), email: str(b.email).toLowerCase(), nomorTelepon: telp(b.nomorTelepon), alamat: str(b.alamat) });

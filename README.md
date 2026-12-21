@@ -17,7 +17,7 @@ Akun admin awal: `admin@mail.com` / `admin123` (ubah lewat `.env`).
 | POST | `/api/auth/register` | publik | `{ nama, email, password }` |
 | POST | `/api/auth/login` | publik | `{ email, password }` → `{ token, user }` |
 | GET | `/api/auth/me` | login | – |
-| GET | `/api/pelanggan` | publik | – |
+| GET | `/api/pelanggan` | publik | tiap pelanggan berisi `jumlahPolis` |
 | POST | `/api/pelanggan` | login | `{ nama, email, nomorTelepon, alamat }` |
 | PUT | `/api/pelanggan/:id` | login | sama dengan POST |
 | DELETE | `/api/pelanggan/:id` | **admin** | 409 bila masih dipakai polis |
