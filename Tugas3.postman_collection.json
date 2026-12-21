@@ -1,23 +1,60 @@
 {
   "info": {
-    "name": "Tugas 3 - API Mahasiswa",
-    "description": "Jalankan `npm run dev` dulu. Urutan request bisa dijalankan sekaligus lewat Collection Runner: token & id tersimpan otomatis di collection variables.",
+    "name": "Tugas 3 - API Polis Asuransi",
+    "description": "Backend frontend Direktori Polis, versi production (https://tugas3-api.vercel.app/api). Untuk lokal, ganti variable baseUrl ke http://localhost:3000/api.\n\nJalankan lewat Collection Runner dari atas ke bawah: token dan id tersimpan otomatis di collection variables. Data uji (user, pelanggan, polis) memakai nilai unik berbasis waktu; polis dihapus lagi di akhir, user dan pelanggan tetap tersimpan karena tidak ada endpoint hapusnya.\n\nAkun admin diambil dari variable adminEmail/adminPassword; sesuaikan bila ADMIN_PASSWORD di Vercel berbeda.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
     "type": "bearer",
-    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:3000/api" },
-    { "key": "userEmail", "value": "" },
-    { "key": "userPassword", "value": "rahasia" },
-    { "key": "adminEmail", "value": "admin@mail.com" },
-    { "key": "adminPassword", "value": "admin123" },
-    { "key": "token", "value": "" },
-    { "key": "adminToken", "value": "" },
-    { "key": "nim", "value": "" },
-    { "key": "mhsId", "value": "" }
+    {
+      "key": "baseUrl",
+      "value": "https://tugas3-api.vercel.app/api"
+    },
+    {
+      "key": "userEmail",
+      "value": ""
+    },
+    {
+      "key": "userPassword",
+      "value": "rahasia123"
+    },
+    {
+      "key": "adminEmail",
+      "value": "admin@mail.com"
+    },
+    {
+      "key": "adminPassword",
+      "value": "admin123"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "pelangganId",
+      "value": ""
+    },
+    {
+      "key": "nomorPolis",
+      "value": ""
+    },
+    {
+      "key": "polisId",
+      "value": ""
+    }
   ],
   "item": [
     {
@@ -26,147 +63,793 @@
         {
           "name": "Register",
           "event": [
-            { "listen": "prerequest", "script": { "exec": [
-              "// email unik supaya Runner bisa diulang tanpa 409",
-              "pm.collectionVariables.set('userEmail', `user${Date.now()}@mail.com`);"
-            ] } },
-            { "listen": "test", "script": { "exec": [
-              "pm.test('201 Created', () => pm.response.to.have.status(201));"
-            ] } }
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// email unik supaya Runner bisa diulang tanpa 409",
+                  "pm.collectionVariables.set('userEmail', `user${Date.now()}@mail.com`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
           ],
           "request": {
-            "auth": { "type": "noauth" },
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": "{{baseUrl}}/auth/register",
-            "body": { "mode": "raw", "raw": "{\n  \"nama\": \"User Biasa\",\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{userPassword}}\"\n}" }
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"User Uji\",\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{userPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Register (validasi gagal → 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('errors per field', () => pm.expect(pm.response.json().errors).to.have.keys('nama','email','password'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"ab\",\n  \"email\": \"bukan-email\",\n  \"password\": \"1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {
           "name": "Login (user)",
           "event": [
-            { "listen": "test", "script": { "exec": [
-              "pm.test('200 OK', () => pm.response.to.have.status(200));",
-              "pm.collectionVariables.set('token', pm.response.json().token);"
-            ] } }
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('token', pm.response.json().token);"
+                ]
+              }
+            }
           ],
           "request": {
-            "auth": { "type": "noauth" },
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": "{{baseUrl}}/auth/login",
-            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{userPassword}}\"\n}" }
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{userPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login (password salah → 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"salah\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {
           "name": "Login (admin)",
           "event": [
-            { "listen": "test", "script": { "exec": [
-              "pm.test('200 OK', () => pm.response.to.have.status(200));",
-              "pm.collectionVariables.set('adminToken', pm.response.json().token);"
-            ] } }
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('adminToken', pm.response.json().token);"
+                ]
+              }
+            }
           ],
           "request": {
-            "auth": { "type": "noauth" },
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": "{{baseUrl}}/auth/login",
-            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}" }
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {
           "name": "Me",
           "event": [
-            { "listen": "test", "script": { "exec": [
-              "pm.test('200 OK', () => pm.response.to.have.status(200));"
-            ] } }
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
           ],
-          "request": { "method": "GET", "url": "{{baseUrl}}/auth/me" }
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            }
+          }
         }
       ]
     },
     {
-      "name": "Mahasiswa",
+      "name": "Pelanggan",
       "item": [
         {
-          "name": "List (cari)",
+          "name": "List",
           "event": [
-            { "listen": "test", "script": { "exec": [
-              "pm.test('200 OK', () => pm.response.to.have.status(200));"
-            ] } }
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
           ],
           "request": {
-            "auth": { "type": "noauth" },
             "method": "GET",
             "url": {
-              "raw": "{{baseUrl}}/mahasiswa?q=",
-              "host": ["{{baseUrl}}"],
-              "path": ["mahasiswa"],
-              "query": [{ "key": "q", "value": "", "description": "Cari di nama, NIM, atau kota" }]
+              "raw": "{{baseUrl}}/pelanggan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pelanggan"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
             }
           }
         },
         {
           "name": "Create",
           "event": [
-            { "listen": "prerequest", "script": { "exec": [
-              "pm.collectionVariables.set('nim', String(Date.now()).slice(-10));"
-            ] } },
-            { "listen": "test", "script": { "exec": [
-              "pm.test('201 Created', () => pm.response.to.have.status(201));",
-              "pm.collectionVariables.set('mhsId', pm.response.json().data.id);"
-            ] } }
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('pelangganId', pm.response.json().data.id);"
+                ]
+              }
+            }
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": "{{baseUrl}}/mahasiswa",
-            "body": { "mode": "raw", "raw": "{\n  \"nim\": \"{{nim}}\",\n  \"nama\": \"Tes Mahasiswa\",\n  \"jurusan\": \"Informatika\",\n  \"email\": \"tes@mail.com\",\n  \"alamat\": { \"jalan\": \"Jl. Merdeka 1\", \"kota\": \"Metro\" }\n}" }
+            "url": {
+              "raw": "{{baseUrl}}/pelanggan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pelanggan"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"Pelanggan Uji\",\n  \"email\": \"{{$timestamp}}@pelanggan.test\",\n  \"nomorTelepon\": \"0812-3456-7890\",\n  \"alamat\": \"Jl. Uji No. 1, Palembang\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create (tanpa token → 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/pelanggan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pelanggan"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"Tanpa Token\",\n  \"email\": \"x@mail.com\",\n  \"nomorTelepon\": \"081234567890\",\n  \"alamat\": \"Jl. Uji\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Polis",
+      "item": [
+        {
+          "name": "List (cari)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/polis?q=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "polis"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "",
+                  "description": "Cari di nomor polis, nama pelanggan, atau jenis"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "List (pagination, filter, sort)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('ada metadata halaman', () => pm.expect(pm.response.json()).to.include.keys('data','page','limit','total','totalPages'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/polis?page=1&limit=5&jenis=kesehatan&sort=-premiBulanan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "polis"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Mulai dari 1"
+                },
+                {
+                  "key": "limit",
+                  "value": "5",
+                  "description": "1-50, bawaan 10"
+                },
+                {
+                  "key": "jenis",
+                  "value": "kesehatan",
+                  "description": "kesehatan, jiwa, kendaraan, properti, perjalanan"
+                },
+                {
+                  "key": "sort",
+                  "value": "-premiBulanan",
+                  "description": "nomorPolis, jenis, premiBulanan, tanggalMulai, createdAt; awali - untuk turun"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "List (sort tidak dikenal → 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/polis?sort=password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "polis"
+              ],
+              "query": [
+                {
+                  "key": "sort",
+                  "value": "password"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Create",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.collectionVariables.set('nomorPolis', `POL-UJI-${String(Date.now()).slice(-6)}`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('polisId', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/polis",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "polis"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nomorPolis\": \"{{nomorPolis}}\",\n  \"customer\": \"{{pelangganId}}\",\n  \"jenis\": \"kesehatan\",\n  \"premiBulanan\": 150000,\n  \"tanggalMulai\": \"2026-05-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create (duplikat → 409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('409 Conflict', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/polis",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "polis"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nomorPolis\": \"{{nomorPolis}}\",\n  \"customer\": \"{{pelangganId}}\",\n  \"jenis\": \"kesehatan\",\n  \"premiBulanan\": 150000,\n  \"tanggalMulai\": \"2026-05-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create (validasi gagal → 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('errors per field', () => pm.expect(pm.response.json().errors).to.have.keys('jenis','tanggalMulai','premiBulanan'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/polis",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "polis"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nomorPolis\": \"{{nomorPolis}}\",\n  \"customer\": \"{{pelangganId}}\",\n  \"jenis\": \"gadget\",\n  \"premiBulanan\": \"350.000\",\n  \"tanggalMulai\": \"2026-02-30\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {
           "name": "Detail",
           "event": [
-            { "listen": "test", "script": { "exec": [
-              "pm.test('200 OK', () => pm.response.to.have.status(200));"
-            ] } }
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
           ],
-          "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/mahasiswa/{{mhsId}}" }
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/polis/{{polisId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "polis",
+                "{{polisId}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
         },
         {
           "name": "Update",
           "event": [
-            { "listen": "test", "script": { "exec": [
-              "pm.test('200 OK', () => pm.response.to.have.status(200));"
-            ] } }
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('premi berubah', () => pm.expect(pm.response.json().data.premiBulanan).to.eql(200000));"
+                ]
+              }
+            }
           ],
           "request": {
             "method": "PUT",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": "{{baseUrl}}/mahasiswa/{{mhsId}}",
-            "body": { "mode": "raw", "raw": "{\n  \"nim\": \"{{nim}}\",\n  \"nama\": \"Tes Mahasiswa Edit\",\n  \"jurusan\": \"Sistem Informasi\",\n  \"email\": \"tes@mail.com\",\n  \"alamat\": { \"jalan\": \"Jl. Sudirman 5\", \"kota\": \"Bandar Lampung\" }\n}" }
+            "url": {
+              "raw": "{{baseUrl}}/polis/{{polisId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "polis",
+                "{{polisId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nomorPolis\": \"{{nomorPolis}}\",\n  \"customer\": \"{{pelangganId}}\",\n  \"jenis\": \"jiwa\",\n  \"premiBulanan\": 200000,\n  \"tanggalMulai\": \"2026-05-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {
           "name": "Delete (user → 403)",
           "event": [
-            { "listen": "test", "script": { "exec": [
-              "pm.test('403 bukan admin', () => pm.response.to.have.status(403));"
-            ] } }
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('403 bukan admin', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
           ],
-          "request": { "method": "DELETE", "url": "{{baseUrl}}/mahasiswa/{{mhsId}}" }
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/polis/{{polisId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "polis",
+                "{{polisId}}"
+              ]
+            }
+          }
         },
         {
           "name": "Delete (admin)",
           "event": [
-            { "listen": "test", "script": { "exec": [
-              "pm.test('200 OK', () => pm.response.to.have.status(200));"
-            ] } }
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
           ],
           "request": {
-            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
             "method": "DELETE",
-            "url": "{{baseUrl}}/mahasiswa/{{mhsId}}"
+            "url": {
+              "raw": "{{baseUrl}}/polis/{{polisId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "polis",
+                "{{polisId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Detail (sudah dihapus → 404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/polis/{{polisId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "polis",
+                "{{polisId}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
           }
         }
       ]

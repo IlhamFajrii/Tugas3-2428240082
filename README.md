@@ -19,13 +19,39 @@ Akun admin awal: `admin@mail.com` / `admin123` (ubah lewat `.env`).
 | GET | `/api/auth/me` | login | – |
 | GET | `/api/pelanggan` | publik | – |
 | POST | `/api/pelanggan` | login | `{ nama, email, nomorTelepon, alamat }` |
-| GET | `/api/polis?q=` | publik | cari nomor polis, nama pelanggan, atau jenis |
+| GET | `/api/polis?q=&jenis=&page=&limit=&sort=` | publik | lihat *Query daftar polis* |
 | GET | `/api/polis/:id` | publik | – |
 | POST | `/api/polis` | login | `{ nomorPolis, customer: "<id pelanggan>", jenis, premiBulanan, tanggalMulai }` |
 | PUT | `/api/polis/:id` | login | sama dengan POST |
 | DELETE | `/api/polis/:id` | **admin** | – |
 
 `jenis`: `kesehatan`, `jiwa`, `kendaraan`, `properti`, `perjalanan`. Respons polis berisi `customer: { id, nama, email, nomorTelepon, alamat }`. `premiBulanan` bilangan bulat rupiah > 0, `tanggalMulai` format `YYYY-MM-DD`.
+
+### Query daftar polis
+
+| Param | Keterangan |
+|---|---|
+| `q` | cari di nomor polis, nama pelanggan, atau jenis |
+| `jenis` | filter persis: `kesehatan`, `jiwa`, … |
+| `page`, `limit` | pagination; `limit` bawaan 10, maks 50 |
+| `sort` | `nomorPolis`, `jenis`, `premiBulanan`, `tanggalMulai`, `createdAt`; awali `-` untuk turun (bawaan `-createdAt`) |
+
+Respons: `{ data, page, limit, total, totalPages }`. `sort` lain → 400.
+
+## Struktur
+
+```
+app.js         middleware global + pemasangan route
+routes/        authRoutes, pelangganRoutes, polisRoutes
+controllers/   logika tiap endpoint
+middlewares/   auth (JWT, adminOnly), security, logger, errorHandler
+utils/         helper validasi
+db.js          koneksi MongoDB, index, seed
+```
+
+## Postman
+
+`Tugas3.postman_collection.json` mengarah ke production (`https://tugas3-api.vercel.app/api`). Untuk lokal, ganti variable `baseUrl`. Jalankan lewat Collection Runner dari atas ke bawah.
 
 Token dikirim lewat header `Authorization: Bearer <token>`.
 Error validasi: `400 { message, errors: { "customer": "..." } }`; 401 tanpa token/salah token; 403 bukan admin; 409 duplikat.

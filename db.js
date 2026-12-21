@@ -28,12 +28,15 @@ export const checkPassword = (pw, stored) => {
 
 // Seed admin sekali, supaya ada akun yang bisa menghapus data.
 const adminEmail = process.env.ADMIN_EMAIL || 'admin@mail.com';
-if (!(await users.findOne({ email: adminEmail }))) {
-  await users.insertOne({ nama: 'Administrator', email: adminEmail, password: hashPassword(process.env.ADMIN_PASSWORD || 'admin123'), role: 'admin' });
-}
+// Upsert, bukan cek-lalu-insert: di Vercel beberapa instance bisa cold start bersamaan.
+await users.updateOne(
+  { email: adminEmail },
+  { $setOnInsert: { nama: 'Administrator', password: hashPassword(process.env.ADMIN_PASSWORD || 'admin123'), role: 'admin' } },
+  { upsert: true },
+);
 
 // Seed contoh data supaya halaman list di frontend tidak kosong.
-if (!(await pelanggan.countDocuments())) {
+if (!(await pelanggan.countDocuments())) try {
   const { insertedIds: c } = await pelanggan.insertMany([
     { nama: 'Andi Wijaya', email: 'andi@example.com', nomorTelepon: '081234567890', alamat: 'Jl. Merdeka No. 1, Palembang' },
     { nama: 'Budi Santoso', email: 'budi@example.com', nomorTelepon: '082198765432', alamat: 'Jl. Sudirman No. 25, Palembang' },
@@ -44,4 +47,6 @@ if (!(await pelanggan.countDocuments())) {
       { nomorPolis: 'POL-2026-0002', customer: c[1], jenis: 'jiwa', premiBulanan: 200000, tanggalMulai: '2026-03-01' },
     ]);
   }
+} catch (e) {
+  if (e.code !== 11000) throw e; // instance lain sudah seed duluan
 }

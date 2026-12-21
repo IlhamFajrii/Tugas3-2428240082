@@ -63,6 +63,25 @@ test('alur lengkap: register, login, CRUD, hapus khusus admin', async () => {
   server.close();
 });
 
+test('pagination, sort, filter jenis, dan error handler', async () => {
+  const s = app.listen(0);
+  const get = async (path, init) => {
+    const r = await fetch(`http://localhost:${s.address().port}/api${path}`, init);
+    return { status: r.status, body: await r.json() };
+  };
+  const p1 = (await get('/polis?limit=1&page=2&sort=premiBulanan')).body;
+  assert.deepEqual([p1.page, p1.limit, p1.total, p1.totalPages, p1.data.length], [2, 1, 2, 2, 1]);
+  assert.equal(p1.data[0].premiBulanan, 350000); // naik: 200000 lalu 350000
+  assert.equal((await get('/polis?sort=-premiBulanan')).body.data[0].premiBulanan, 350000);
+  assert.equal((await get('/polis?limit=999')).body.limit, 50);
+  assert.equal((await get('/polis?jenis=JIWA')).body.total, 1);
+  assert.equal((await get('/polis?sort=password')).status, 400);
+  const rusak = await get('/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{x' });
+  assert.deepEqual([rusak.status, rusak.body.message], [400, 'Format JSON tidak valid']);
+  assert.equal((await get('/tidak-ada')).status, 404);
+  s.close();
+});
+
 test('header keamanan & CORS origin spesifik', async () => {
   const s = app.listen(0)
   const url = `http://localhost:${s.address().port}/api/polis`
