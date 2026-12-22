@@ -1,7 +1,7 @@
 # Tugas 3 – API Polis Asuransi (backend untuk `[NIM]-frontend`)
 
 Express + JWT + MongoDB (driver resmi `mongodb`). Butuh MongoDB Server jalan di `127.0.0.1:27017`.
-Buka MongoDB Compass, connect ke `mongodb://127.0.0.1:27017`, database `tugas3` (koleksi `users`, `pelanggan`, dan `asuransiPolis`). Field `customer` di `asuransiPolis` berisi ObjectId pelanggan, lalu digabung dengan `$lookup` saat dibaca.
+Buka MongoDB Compass, connect ke `mongodb://127.0.0.1:27017`, database `tugas3` (koleksi `users`, `pelanggan`, `asuransiPolis`, dan `jenisAsuransi`). Field `customer` di `asuransiPolis` berisi ObjectId pelanggan, lalu digabung dengan `$lookup` saat dibaca.
 
 ```bash
 npm install
@@ -17,6 +17,8 @@ Akun admin awal: `admin@mail.com` / `admin123` (ubah lewat `.env`).
 | POST | `/api/auth/register` | publik | `{ nama, email, password }` |
 | POST | `/api/auth/login` | publik | `{ email, password }` → `{ token, user }` |
 | GET | `/api/auth/me` | login | – |
+| GET | `/api/jenis` | publik | daftar jenis asuransi |
+| POST | `/api/jenis` | login | `{ nama }` (3-30 huruf); 409 bila sudah ada |
 | GET | `/api/pelanggan` | publik | tiap pelanggan berisi `jumlahPolis` |
 | POST | `/api/pelanggan` | login | `{ nama, email, nomorTelepon, alamat }` |
 | PUT | `/api/pelanggan/:id` | login | sama dengan POST |
@@ -27,7 +29,7 @@ Akun admin awal: `admin@mail.com` / `admin123` (ubah lewat `.env`).
 | PUT | `/api/polis/:id` | login | sama dengan POST |
 | DELETE | `/api/polis/:id` | **admin** | – |
 
-`jenis`: `kesehatan`, `jiwa`, `kendaraan`, `properti`, `perjalanan`. Respons polis berisi `customer: { id, nama, email, nomorTelepon, alamat }`. `premiBulanan` bilangan bulat rupiah > 0, `tanggalMulai` format `YYYY-MM-DD`.
+`jenis`: salah satu `nama` dari `/api/jenis` (bawaan `kesehatan`, `jiwa`, `kendaraan`, `properti`, `perjalanan`). Respons polis berisi `customer: { id, nama, email, nomorTelepon, alamat }`. `premiBulanan` bilangan bulat rupiah > 0, `tanggalMulai` format `YYYY-MM-DD`.
 
 ### Query daftar polis
 

@@ -8,10 +8,16 @@ export const db = client.db(process.env.DB_NAME || 'tugas3');
 export const users = db.collection('users');
 export const pelanggan = db.collection('pelanggan');
 export const polis = db.collection('asuransiPolis');
+export const jenisAsuransi = db.collection('jenisAsuransi');
 
 await users.createIndex({ email: 1 }, { unique: true });
 await pelanggan.createIndex({ email: 1 }, { unique: true });
 await polis.createIndex({ nomorPolis: 1 }, { unique: true });
+await jenisAsuransi.createIndex({ nama: 1 }, { unique: true });
+
+// Jenis bawaan; jenis tambahan disimpan di collection yang sama lewat POST /api/jenis.
+await jenisAsuransi.bulkWrite(['kesehatan', 'jiwa', 'kendaraan', 'properti', 'perjalanan']
+  .map((nama) => ({ updateOne: { filter: { nama }, update: { $setOnInsert: { nama } }, upsert: true } })));
 
 // Id dari URL yang bukan ObjectId valid dianggap tidak ada (404), bukan error 500.
 export const toId = (s) => (ObjectId.isValid(s) ? new ObjectId(String(s)) : null);

@@ -4,6 +4,7 @@ import { security } from './middlewares/security.js';
 import { logger } from './middlewares/logger.js';
 import { notFoundHandler, errorHandler } from './middlewares/errorHandler.js';
 import authRoutes from './routes/authRoutes.js';
+import jenisRoutes from './routes/jenisRoutes.js';
 import pelangganRoutes from './routes/pelangganRoutes.js';
 import polisRoutes from './routes/polisRoutes.js';
 
@@ -19,6 +20,7 @@ app.use(express.json({ limit: '10kb' }));
 
 // ---------- Route per modul ----------
 app.use('/api/auth', authRoutes);
+app.use('/api/jenis', jenisRoutes);
 app.use('/api/pelanggan', pelangganRoutes);
 app.use('/api/polis', polisRoutes);
 

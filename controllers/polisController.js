@@ -1,9 +1,8 @@
-import { pelanggan, polis, toId } from '../db.js';
+import { jenisAsuransi, pelanggan, polis, toId } from '../db.js';
 import { errorHttp } from '../middlewares/errorHandler.js';
 import { angkaAman, escapeRe, isDate, num, str } from '../utils/validate.js';
 import { toPelanggan } from './pelangganController.js';
 
-const JENIS = ['kesehatan', 'jiwa', 'kendaraan', 'properti', 'perjalanan'];
 const LIMIT_DEFAULT = 10;
 const LIMIT_MAKS = 50;
 const FIELD_SORT = ['nomorPolis', 'jenis', 'premiBulanan', 'tanggalMulai', 'createdAt'];
@@ -17,10 +16,10 @@ const lookupPolis = (match) => [
 ];
 const findOnePolis = async (_id) => (await polis.aggregate(lookupPolis({ _id })).toArray())[0];
 
-function validatePolis(b) {
+async function validatePolis(b) {
   const errors = {};
   if (!/^[A-Z0-9-]{5,20}$/i.test(str(b.nomorPolis))) errors.nomorPolis = 'Nomor polis 5-20 karakter (huruf, angka, -)';
-  if (!JENIS.includes(str(b.jenis).toLowerCase())) errors.jenis = `Jenis harus salah satu: ${JENIS.join(', ')}`;
+  if (!(await jenisAsuransi.findOne({ nama: str(b.jenis).toLowerCase() }))) errors.jenis = 'Jenis asuransi tidak terdaftar';
   const premi = num(b.premiBulanan);
   if (!Number.isInteger(premi) || premi <= 0) errors.premiBulanan = 'Premi bulanan wajib bilangan bulat > 0';
   if (!isDate(str(b.tanggalMulai))) errors.tanggalMulai = 'Tanggal mulai wajib format YYYY-MM-DD';
@@ -62,7 +61,7 @@ export async function getById(req, res) {
 }
 
 async function save(req, res, id) {
-  const errors = validatePolis(req.body);
+  const errors = await validatePolis(req.body);
   if (Object.keys(errors).length) return res.status(400).json({ message: 'Validasi gagal', errors });
   const b = req.body;
   const customer = toId(str(b.customer));

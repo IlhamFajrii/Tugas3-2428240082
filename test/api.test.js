@@ -54,6 +54,14 @@ test('alur lengkap: register, login, CRUD, hapus khusus admin', async () => {
   const upd = await call('PUT', `/polis/${id}`, { ...polis, premiBulanan: '200000' }, user);
   assert.equal(upd.body.data.premiBulanan, 200000);
 
+  assert.equal((await call('POST', '/jenis', { nama: 'gadget' })).status, 401);
+  assert.equal((await call('POST', '/jenis', { nama: 'x1' }, user)).status, 400);
+  const jenis = await call('POST', '/jenis', { nama: '  Hewan   Peliharaan ' }, user);
+  assert.deepEqual([jenis.status, jenis.body.data.nama], [201, 'hewan peliharaan']);
+  assert.equal((await call('POST', '/jenis', { nama: 'JIWA' }, user)).status, 409);
+  assert.equal((await call('GET', '/jenis')).body.data.length, 6);
+  assert.equal((await call('PUT', `/polis/${id}`, { ...polis, jenis: 'Hewan Peliharaan' }, user)).body.data.jenis, 'hewan peliharaan');
+
   assert.equal((await call('DELETE', `/polis/${id}`, null, user)).status, 403);
   const admin = (await call('POST', '/auth/login', { email: 'admin@mail.com', password: 'admin123' })).body.token;
 
