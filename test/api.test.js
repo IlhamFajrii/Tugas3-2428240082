@@ -110,6 +110,26 @@ test('pagination, sort, filter jenis, dan error handler', async () => {
   s.close();
 });
 
+test('halaman / memuat semua endpoint', async () => {
+  const { endpoints } = await import('../routes/docsRoutes.js');
+  const terpasang = [];
+  for (const modul of ['auth', 'jenis', 'pelanggan', 'polis']) {
+    const { default: router } = await import(`../routes/${modul}Routes.js`);
+    for (const { route } of router.stack) {
+      for (const m of Object.keys(route.methods)) terpasang.push(`${m.toUpperCase()} /api/${modul}${route.path.replace(/\/$/, '')}`);
+    }
+  }
+  assert.deepEqual(endpoints.map(([m, p]) => `${m} ${p}`).sort(), terpasang.sort());
+
+  const s = app.listen(0);
+  const r = await fetch(`http://localhost:${s.address().port}/`, { headers: { 'Sec-Fetch-Site': 'cross-site' } });
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get('content-type'), /html/);
+  const isi = await r.text();
+  for (const [, path] of endpoints) assert.ok(isi.includes(`<code>${path}</code>`));
+  s.close();
+});
+
 test('header keamanan & CORS origin spesifik', async () => {
   const s = app.listen(0)
   const url = `http://localhost:${s.address().port}/api/polis`

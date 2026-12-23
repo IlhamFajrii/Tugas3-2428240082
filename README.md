@@ -10,6 +10,8 @@ npm run dev            # http://localhost:3000
 npm test
 ```
 
+Halaman `/` menampilkan daftar semua endpoint (`routes/docsRoutes.js`).
+
 Akun admin awal: `admin@mail.com` / `admin123` (ubah lewat `.env`).
 
 | Method | Endpoint | Akses | Body |
@@ -46,7 +48,7 @@ Respons: `{ data, page, limit, total, totalPages }`. `sort` lain → 400.
 
 ```
 app.js         middleware global + pemasangan route
-routes/        authRoutes, pelangganRoutes, polisRoutes
+routes/        docsRoutes, authRoutes, jenisRoutes, pelangganRoutes, polisRoutes
 controllers/   logika tiap endpoint
 middlewares/   auth (JWT, adminOnly), security, logger, errorHandler
 utils/         helper validasi
