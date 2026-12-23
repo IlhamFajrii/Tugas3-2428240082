@@ -42,6 +42,7 @@ td:nth-child(2) { white-space: nowrap }
 <body>
 <main>
 <h1>API Polis Asuransi</h1>
+<p>Ilham Fajri · NPM 2428240082</p>
 <p>Semua body dan respons berformat JSON. Endpoint dengan akses <b>login</b> atau <b>admin</b> membutuhkan header <code>Authorization: Bearer &lt;token&gt;</code>; token didapat dari <code>/api/auth/login</code>.</p>
 <div class="tabel" role="region" aria-label="Daftar endpoint" tabindex="0">
 <table>
